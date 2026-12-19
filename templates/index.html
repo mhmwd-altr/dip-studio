@@ -1,0 +1,245 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="color-scheme" content="dark">
+    <title>DIP Studio — Digital Image Processing Workspace</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+</head>
+<body>
+    <header class="app-header">
+        <div class="brand">
+            <div class="brand-mark" aria-hidden="true">
+                <svg viewBox="0 0 28 28" width="26" height="26" fill="none">
+                    <rect x="2" y="2" width="24" height="24" rx="6" stroke="currentColor" stroke-width="1.8"/>
+                    <rect x="7" y="7" width="6" height="6" rx="1.2" fill="currentColor" opacity="0.9"/>
+                    <rect x="15" y="7" width="6" height="6" rx="1.2" fill="#38bdf8" opacity="0.85"/>
+                    <rect x="7" y="15" width="6" height="6" rx="1.2" fill="#38bdf8" opacity="0.45"/>
+                    <rect x="15" y="15" width="6" height="6" rx="1.2" fill="currentColor" opacity="0.7"/>
+                </svg>
+            </div>
+            <div>
+                <h1>DIP Studio</h1>
+                <p class="brand-subtitle">Digital Image Processing Lab Workspace</p>
+            </div>
+        </div>
+
+        <div class="header-actions">
+            <span id="api-health-pill" class="health-pill" role="status" aria-live="polite">
+                <span class="health-dot" aria-hidden="true"></span>
+                <span id="api-health-text">Connecting to backend...</span>
+            </span>
+            <button type="button" id="info-open-btn" class="btn btn-ghost">Project Info</button>
+        </div>
+    </header>
+
+    <main class="studio-layout">
+        <aside class="control-panel" aria-label="Image and filter controls">
+            <!-- Section 1: Image Upload -->
+            <section class="panel-section">
+                <div class="section-header">
+                    <h2>1. Source Image</h2>
+                    <span class="section-hint">JPG / PNG · Max 10 MB</span>
+                </div>
+
+                <div id="drop-zone" class="drop-zone" tabindex="0" role="button" aria-label="Upload JPG or PNG image by clicking or dragging a file">
+                    <input
+                        type="file"
+                        id="image-input"
+                        name="image"
+                        accept=".jpg,.jpeg,.png,image/jpeg,image/png"
+                        class="visually-hidden"
+                    >
+                    <div class="drop-zone-icon" aria-hidden="true">
+                        <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+                            <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
+                            <polyline points="17 8 12 3 7 8"/>
+                            <line x1="12" y1="3" x2="12" y2="15"/>
+                        </svg>
+                    </div>
+                    <p class="drop-zone-title">Drop an image here or <span class="accent-link">browse</span></p>
+                    <p class="drop-zone-note">Supports RGB and grayscale JPG or PNG files</p>
+                </div>
+
+                <div id="image-meta-card" class="image-meta-card" hidden>
+                    <div class="meta-top">
+                        <img id="source-thumb" class="meta-thumb" alt="Uploaded source thumbnail">
+                        <div class="meta-details">
+                            <p id="meta-filename" class="meta-filename"></p>
+                            <p id="meta-specs" class="meta-specs"></p>
+                        </div>
+                    </div>
+                    <div class="meta-actions">
+                        <button type="button" id="replace-image-btn" class="btn btn-secondary btn-sm">Replace</button>
+                        <button type="button" id="remove-image-btn" class="btn btn-ghost btn-sm">Remove</button>
+                        <button type="button" id="add-noise-btn" class="btn btn-secondary btn-sm" title="Inject salt & pepper noise on the server to test noise removal">
+                            + Salt &amp; Pepper
+                        </button>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Section 2 & 3: Operation Selection & Dynamic Parameters -->
+            <form id="process-form" class="panel-section form-stack" novalidate>
+                <div class="section-header">
+                    <h2>2. Processing Operation</h2>
+                    <div class="mode-switch" role="group" aria-label="Selection mode">
+                        <button type="button" id="mode-goal-btn" class="mode-btn is-active" aria-pressed="true">By Goal</button>
+                        <button type="button" id="mode-filter-btn" class="mode-btn" aria-pressed="false">By Category</button>
+                    </div>
+                </div>
+
+                <!-- Goal Selection -->
+                <div id="goal-picker-group" class="field-group">
+                    <label for="goal-select">What do you want to achieve?</label>
+                    <select id="goal-select" name="goal"></select>
+                    <div id="variant-group" class="variant-group" hidden>
+                        <span class="field-label-small">Method / Filter Variant</span>
+                        <div id="variant-pills" class="variant-pills" role="radiogroup" aria-label="Algorithm variant"></div>
+                    </div>
+                </div>
+
+                <!-- Category / Filter Selection -->
+                <div id="filter-picker-group" class="field-group" hidden>
+                    <label for="algorithm-select">Select Operation by Category</label>
+                    <select id="algorithm-select" name="algorithm"></select>
+                    <div id="category-tabs" class="category-chips" aria-label="Quick category filter"></div>
+                </div>
+
+                <p id="operation-description" class="operation-desc"></p>
+
+                <!-- Dynamic Parameter Controls -->
+                <fieldset id="params-fieldset" class="params-fieldset" hidden>
+                    <legend>Parameters</legend>
+                    <div id="params-container" class="params-container"></div>
+                </fieldset>
+
+                <!-- Optional Chaining + Apply -->
+                <div class="chain-row">
+                    <label class="checkbox-inline" for="chain-checkbox">
+                        <input type="checkbox" id="chain-checkbox" disabled>
+                        <span>Chain onto current result</span>
+                    </label>
+                    <span id="pipeline-badge" class="pipeline-badge" hidden></span>
+                </div>
+
+                <div class="submit-row">
+                    <button type="submit" id="apply-btn" class="btn btn-primary" disabled>
+                        <span id="apply-btn-label">Apply Filter</span>
+                    </button>
+                    <button type="button" id="reset-result-btn" class="btn btn-secondary" disabled>
+                        Reset Result
+                    </button>
+                </div>
+            </form>
+        </aside>
+
+        <!-- Right Visual Workspace -->
+        <section class="workspace-panel" aria-label="Image comparison workspace">
+            <div class="workspace-toolbar">
+                <div class="view-switch" role="group" aria-label="Comparison view mode">
+                    <button type="button" id="view-side-btn" class="mode-btn is-active" aria-pressed="true">Side-by-Side</button>
+                    <button type="button" id="view-split-btn" class="mode-btn" aria-pressed="false" disabled>Before / After</button>
+                </div>
+
+                <div class="toolbar-right">
+                    <span id="result-meta-badge" class="result-badge" hidden></span>
+                    <button type="button" id="download-btn" class="btn btn-secondary btn-sm" disabled>
+                        Download Result
+                    </button>
+                    <button type="button" id="reset-workspace-btn" class="btn btn-ghost btn-sm" disabled>
+                        Reset Workspace
+                    </button>
+                </div>
+            </div>
+
+            <div id="status-banner" class="status-banner" role="status" aria-live="polite" hidden></div>
+
+            <div class="canvas-stage">
+                <!-- Empty State -->
+                <div id="empty-state" class="empty-state">
+                    <div class="empty-frame" aria-hidden="true">
+                        <svg viewBox="0 0 48 48" width="44" height="44" fill="none" stroke="currentColor" stroke-width="1.5">
+                            <rect x="6" y="10" width="36" height="28" rx="4"/>
+                            <circle cx="17" cy="20" r="3"/>
+                            <path d="M10 34l9-9 6 6 5-5 8 8"/>
+                        </svg>
+                    </div>
+                    <h3>No image loaded yet</h3>
+                    <p>Upload a JPG or PNG image on the left to inspect original and processed outputs side by side.</p>
+                </div>
+
+                <!-- Side-by-Side Comparison -->
+                <div id="side-by-side-view" class="comparison-grid" hidden>
+                    <figure class="image-pane">
+                        <figcaption class="pane-header">
+                            <span>Original</span>
+                            <span id="orig-pane-info" class="pane-meta"></span>
+                        </figcaption>
+                        <div class="image-frame">
+                            <img id="original-preview" alt="Original uploaded image">
+                        </div>
+                    </figure>
+
+                    <figure class="image-pane">
+                        <figcaption class="pane-header">
+                            <span id="result-pane-title">Processed Result</span>
+                            <span id="result-pane-info" class="pane-meta"></span>
+                        </figcaption>
+                        <div class="image-frame">
+                            <div id="result-placeholder" class="result-placeholder">
+                                Choose an operation and click <strong>Apply Filter</strong>.
+                            </div>
+                            <img id="result-preview" alt="Processed output image" hidden>
+                            <div id="loading-overlay" class="loading-overlay" hidden>
+                                <span class="spinner" aria-hidden="true"></span>
+                                <span>Processing on Python backend...</span>
+                            </div>
+                        </div>
+                    </figure>
+                </div>
+
+                <!-- Before / After Split Slider -->
+                <div id="split-view" class="split-view" hidden>
+                    <div class="split-stage" id="split-stage">
+                        <img id="split-original-img" class="split-img split-base" alt="Original image for comparison">
+                        <div class="split-overlay" id="split-overlay">
+                            <img id="split-result-img" class="split-img" alt="Processed image for comparison">
+                        </div>
+                        <div class="split-divider" id="split-divider" aria-hidden="true"></div>
+                        <span class="split-tag split-tag-left">Original</span>
+                        <span class="split-tag split-tag-right">Result</span>
+                    </div>
+                    <div class="split-slider-bar">
+                        <label for="split-slider">Comparison Split</label>
+                        <input type="range" id="split-slider" min="0" max="100" value="50" step="1">
+                        <span id="split-percent" class="mono-value">50%</span>
+                    </div>
+                </div>
+            </div>
+        </section>
+    </main>
+
+    <!-- Project Info Dialog -->
+    <dialog id="project-info-dialog" class="info-dialog" aria-labelledby="info-dialog-title">
+        <div class="dialog-header">
+            <h2 id="info-dialog-title">About DIP Studio</h2>
+            <button type="button" id="info-close-btn" class="btn btn-ghost btn-sm" aria-label="Close project info">Close</button>
+        </div>
+        <div class="dialog-body">
+            <p>
+                Digital Image Processing academic web application built with <strong>Python + Flask</strong>,
+                manual <strong>NumPy / SciPy / scikit-learn</strong> algorithms, and a clean HTML/CSS/Vanilla JS interface.
+            </p>
+            <ul>
+                <li><strong>19 Implemented Algorithms:</strong> Basic operations, spatial filters, Sobel &amp; Laplacian edges, 7 FFT frequency filters, and edge/KNN segmentation.</li>
+                <li><strong>11 User Goals:</strong> Pick your intended result without memorizing algorithm names, or switch to <em>By Category</em> to choose any filter directly.</li>
+                <li><strong>Workflow Tips:</strong> Use <em>+ Salt &amp; Pepper</em> to test Median noise removal, <em>Chain onto current result</em> to stack filters sequentially, and <em>Before / After</em> to inspect fine edge/sharpening differences.</li>
+            </ul>
+        </div>
+    </dialog>
+
+    <script src="{{ url_for('static', filename='js/main.js') }}"></script>
+</body>
+</html>
