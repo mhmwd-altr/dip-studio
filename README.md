@@ -5,7 +5,7 @@
 Users can upload RGB or grayscale images (JPG / PNG), select either a **plain-language goal** (e.g., *Remove Noise*, *Detect Edges*, *Sharpen*, *Separate Objects*) or a specific algorithm across six categories, tune parameters with live sliders, chain filters sequentially, compare Before/After results, and download the lossless PNG output.
 
 - **GitHub Repository:** https://github.com/mhmwd-altr/dip-studio
-- **Live Demo:** *Pending deployment (see Deployment section)*
+- **Live Demo:** https://dip-studio-sigma.vercel.app
 
 ---
 
@@ -47,6 +47,8 @@ proj dip/
 ├── wsgi.py                    # Production WSGI entry point (Gunicorn)
 ├── config.py                  # Upload limits, allowed formats, host/port config
 ├── requirements.txt           # Reproducible Python dependencies
+├── vercel.json                # Vercel Python/Flask deployment config
+├── .vercelignore              # Excludes tests and large reference files from bundle
 ├── render.yaml                # Render deployment blueprint
 ├── Procfile                   # Process start command for PaaS hosting
 ├── dip/
@@ -201,7 +203,7 @@ python -m unittest discover -s tests -v
 
 ## Limitations
 
-- Accepts `.jpg`, `.jpeg`, and `.png` uploads up to **10 MB**.
+- Accepts `.jpg`, `.jpeg`, and `.png` uploads up to **10 MB** locally/Render (Vercel Hobby serverless deployments enforce a ~4.5 MB request body limit).
 - `knn_color_segmentation` classifies pixels using fixed Red, Green, and Blue training prototypes as demonstrated in the course lab notebook.
 - All image processing executes synchronously in memory per request; very large high-resolution images may take longer on free-tier hosting CPUs.
 

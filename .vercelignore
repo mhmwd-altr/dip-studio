@@ -1,0 +1,7 @@
+.venv/
+__pycache__/
+*.pyc
+tests/
+DIP_Code.ipynb
+DIP_Project_Requirements.pdf
+.git/
